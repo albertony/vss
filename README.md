@@ -10,10 +10,10 @@ For details of the individual utilities, see individual readme files in the resp
 ## ShadowRun at a glance
 
 ShadowRun creates a temporary, read-only shadow copy (snapshot) of one or more volumes, runs a
-command of your choice against it, and then cleans everything up. The command sees the files
-exactly as they were when the shadow copy was created: They are never locked by other programs,
-and they never change while the command is working on them, even if the originals do. This is
-useful for example when uploading files to the cloud with [rclone](https://github.com/rclone/rclone):
+command of your choice against it, and then cleans everything up. The command sees the files as
+they were at the moment the shadow copy was created: Files that other programs have open or locked
+can still be read, and nothing changes while the command is working, even if the originals do.
+This is useful for example when uploading files to the cloud with [rclone](https://github.com/rclone/rclone):
 
 ```console
 shadowrun.exe -env -mount -exec=C:\Tools\Rclone\rclone.exe C: -- sync %SHADOW_DRIVE_1%\Data remote:Data
@@ -32,10 +32,10 @@ ShadowRun exits, even if ShadowRun should crash or be killed. They are therefore
 behind, using disk space, as can happen with persistent shadow copies, such as those created by
 the [WMI](#wmi) approach described below.
 
-Requirements: Windows 8 or newer, and administrator privileges ("Run as administrator"). The
-pre-built binary, available from [releases](https://github.com/albertony/vss/releases/), is for
-64-bit (x64) Windows. See the [ShadowRun readme](shadowrun/README.md)
-for details.
+Requirements: Windows 8 or newer, and administrator privileges ("Run as administrator"), see
+[requirements](shadowrun/README.md#requirements). The pre-built binary, available from
+[releases](https://github.com/albertony/vss/releases/), is for 64-bit (x64) Windows. See the
+[ShadowRun readme](shadowrun/README.md) for details.
 
 ## Volume Shadow Copy Service (VSS) background information
 
