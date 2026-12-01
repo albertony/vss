@@ -361,7 +361,9 @@ int CommandLineParser::MainRoutine(vector<wstring>& arguments)
                 continue;
             }
             // Do not force quotes around arguments specified with -arg or after --, when executing the command.
-            // Note: For -arg this only has affect for the ones not already specified!
+            // Note: The final value of this flag applies to all arguments when executing the command,
+            // regardless of position. Only the removal of quotes from -arg values (above) depends
+            // on position: It is done for -arg options specified before -nq.
             if (MatchArgument(arguments[argIndex], L"nq") || MatchArgument(arguments[argIndex], L"no-quote"))
             {
                 ft.WriteDebugLine(L"- Do not force quotes around arguments specified with -arg or after --");

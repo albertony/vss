@@ -3,22 +3,56 @@
 This is my repository for VSS related utilities.
 
 For details of the individual utilities, see individual readme files in the respective folders:
-* Vshadow (the untouched original repository): [/vshadow](https://github.com/albertony/vss/tree/master/vshadow).
-* Shadowrun (my own utility based on vshadow): [/shadowrun](https://github.com/albertony/vss/tree/master/shadowrun).
+
+- Vshadow (the untouched original repository): [/vshadow](vshadow/).
+- Shadowrun (my own utility based on vshadow): [/shadowrun](shadowrun/).
+
+## ShadowRun at a glance
+
+ShadowRun creates a temporary, read-only shadow copy (snapshot) of one or more volumes, runs a
+command of your choice against it, and then cleans everything up. The command sees the files
+exactly as they were when the shadow copy was created: They are never locked by other programs,
+and they never change while the command is working on them, even if the originals do. This is
+useful for example when uploading files to the cloud with [rclone](https://github.com/rclone/rclone):
+
+```console
+shadowrun.exe -env -mount -exec=C:\Tools\Rclone\rclone.exe C: -- sync %SHADOW_DRIVE_1%\Data remote:Data
+```
+
+This creates a shadow copy of drive `C:`, mounts it on a temporary drive letter, which is
+available in environment variable `SHADOW_DRIVE_1`, and runs rclone to sync the shadow copy's
+version of `C:\Data`. The exit code from rclone is returned as ShadowRun's own exit code.
+
+The example is written for the Command Prompt. In a batch script, write `%%SHADOW_DRIVE_1%%`
+instead, otherwise the command can end up working on the live files instead of the shadow copy, see
+[running ShadowRun from a batch script](shadowrun/README.md#running-shadowrun-from-a-batch-script).
+
+ShadowRun creates so-called auto-release shadow copies, which Windows deletes automatically when
+ShadowRun exits, even if ShadowRun should crash or be killed. They are therefore never left
+behind, using disk space, as can happen with persistent shadow copies, such as those created by
+the [WMI](#wmi) approach described below.
+
+Requirements: Windows 8 or newer, and administrator privileges ("Run as administrator"). The
+pre-built binary, available from [releases](https://github.com/albertony/vss/releases/), is for
+64-bit (x64) Windows. See the [ShadowRun readme](shadowrun/README.md)
+for details.
 
 ## Volume Shadow Copy Service (VSS) background information
 
 ### Motivation
 
-From [Microsoft TechNet Library](https://docs.microsoft.com/windows-server/storage/file-server/volume-shadow-copy-service):
+From [Microsoft Learn](https://learn.microsoft.com/windows-server/storage/file-server/volume-shadow-copy-service):
+
 > Backing up and restoring critical business data can be very complex due to the following issues:
->  - The data usually needs to be backed up while the applications that produce the data are still running.
+>
+> - The data usually needs to be backed up while the applications that produce the data are still running.
 >    This means that some of the data files might be open or they might be in an inconsistent state.
->  - If the data set is large, it can be difficult to back up all of it at one time.
+> - If the data set is large, it can be difficult to back up all of it at one time.
 
 ### About
 
 From [Wikipedia](https://wikipedia.org/wiki/Shadow_Copy):
+
 > Shadow Copy (also known as Volume Snapshot Service, Volume Shadow Copy Service or VSS) is a technology included
 > in Microsoft Windows that can create backup copies or snapshots of computer files or volumes, even when they are
 > in use. It is implemented as a Windows service called the Volume Shadow Copy service. A software VSS provider
@@ -27,7 +61,8 @@ From [Wikipedia](https://wikipedia.org/wiki/Shadow_Copy):
 > created on local and external (removable or network) volumes by any Windows component that uses this technology,
 > such as when creating a scheduled Windows Backup or automatic System Restore point.
 
-From [Microsoft in Windows Developer Center](https://docs.microsoft.com/windows/win32/vss/volume-shadow-copy-service-portal):
+From [Microsoft Learn, in the Win32 apps documentation](https://learn.microsoft.com/windows/win32/vss/volume-shadow-copy-service-portal):
+
 > The Volume Shadow Copy Service (VSS) is a set of COM interfaces that implements a framework to allow volume
 > backups to be performed while applications on a system continue to write to the volumes.
 
@@ -40,8 +75,8 @@ VSS is in use in Windows for various features.
 The System Protection feature in Windows regularly creates what it calls "system restore points", which are basically
 VSS shadow copies of your drive. It can be used to restore your entire system, or to restore previous versions of
 individual files through the Previous Versions pane in file properties. By default, System Protection is turned
-on for system drive (C: drive), and allowed to use up to 5% of its storage capacity.
-When the limit is reached, it will automatically delete the oldest restpore points. You can manually delete restore points
+on for the system drive (C: drive), and allowed to use up to 5% of its storage capacity.
+When the limit is reached, it will automatically delete the oldest restore points. You can manually delete restore points
 from the System Protection pane in the System Properties dialog in Windows, and the Disk Clean-up will also delete old restore points.
 
 #### Backup
@@ -52,17 +87,18 @@ Windows has a built-in backup feature, which also utilizes VSS.
 
 The "Volume Shadow Copy sample client" (vshadow.exe) utility can be used for some basic
 administration of volume shadow copies, like listing the existing volume shadow copies
-on the system, delete specific ones etc. Windows 10 includes a utility called
-"Volume Shadow Copy Service administrative command-line tool" (vssadmin.exe),
-which can do some of the same most basic this (list and delete). It does not support
-the creation of new ones though, there are a lot more functionality in vshadow.
+on the system, deleting specific ones etc. Windows itself has, since Windows XP, included a utility
+called "Volume Shadow Copy Service administrative command-line tool" (vssadmin.exe), which can do
+some of the same most basic things (list and delete). In the client editions of Windows it does not
+support the creation of new ones though (the Windows Server edition does, see [below](#vssadmin)),
+and there is a lot more functionality in vshadow.
 
 #### Vssadmin
 
 Very basic command line utility included in Windows which displays basic information about volume shadow copies, and lets you delete
 based on different criteria.
 
-```
+```text
 Delete Shadows        - Delete volume shadow copies
 List Providers        - List registered volume shadow copy providers
 List Shadows          - List existing volume shadow copies
@@ -72,7 +108,11 @@ List Writers          - List subscribed volume shadow copy writers
 Resize ShadowStorage  - Resize a volume shadow copy storage association
 ```
 
-https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin
+(<https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin>)
+
+The commands listed above are those available in the client editions of Windows. In Windows Server,
+vssadmin has some additional commands, including `vssadmin create shadow` for creating shadow copies,
+see Microsoft's [archived reference for Windows Server 2012](https://learn.microsoft.com/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/cc788055(v=ws.11)).
 
 #### VShadow
 
@@ -80,20 +120,20 @@ VShadow is a more advanced command-line tool that you can use to also create and
 It is not included in Windows, but in Windows SDK which you would normally install as part of Visual Studio, but can
 also download and install from [Microsoft Developer Downloads](https://developer.microsoft.com/windows/downloads/).
 
-It is actually intended as a sample for demonstrating the use of the [Volume Shadow Copy Service](https://docs.microsoft.com/windows/win32/vss/volume-shadow-copy-service-portal) (VSS) COM API.
+It is actually intended as a sample for demonstrating the use of the [Volume Shadow Copy Service](https://learn.microsoft.com/windows/win32/vss/volume-shadow-copy-service-portal) (VSS) COM API.
 It even bears the name "Volume Shadow Copy **sample client**", still, but even so it is highly usable.
 
 For more information about the VShadow tool and its command-line options,
-see [VShadow Tool and Sample](https://docs.microsoft.com/windows/win32/vss/vshadow-tool-and-sample)
-and [VShadow Tool Examples](https://docs.microsoft.com/windows/win32/vss/vshadow-tool-examples).
+see [VShadow Tool and Sample](https://learn.microsoft.com/windows/win32/vss/vshadow-tool-and-sample)
+and [VShadow Tool Examples](https://learn.microsoft.com/windows/win32/vss/vshadow-tool-examples).
 
 The source code (C++) is published in [Windows classic samples](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy) repository, with Visual Studio project file ready
 for building (requires ATL, but other than that no external dependencies). License is MIT, with basically the
-only demand that a copyright notice are included in "all copies or substantial portions of the software".
+only demand that a copyright notice is included in "all copies or substantial portions of the software".
 
 Note: The repository contains two slightly different copies of the source code, see [notes below](#vshadow-source-code)
 
-```
+```text
 Usage:
    VSHADOW [optional flags] [commands]
 
@@ -150,20 +190,26 @@ List of commands:
   -addresync={SnapID}             - Resync the given shadow copy to it's original volume
   -resync=bcd.xml                 - Perform Resync using the specified BCD
 ```
-(https://docs.microsoft.com/windows/win32/vss/vshadow-tool-and-sample)
+
+(<https://learn.microsoft.com/windows/win32/vss/vshadow-tool-and-sample>)
 
 #### Diskshadow
 
-Documented here, but not sure if this is still availble?
+Diskshadow is a command-line utility included in Windows Server, but not in the client editions of
+Windows. It exposes much of the functionality of VSS, interactively or from a script: It can create
+shadow copies, expose persistent shadow copies as drive letters, shares or mount points, and execute
+a program or script with its `exec` command. On Windows Server it is therefore the closest built-in
+alternative to ShadowRun, although exposing requires persistent shadow copies, which must then be
+deleted explicitly.
 
-https://docs.microsoft.com/windows-server/administration/windows-commands/diskshadow
+<https://learn.microsoft.com/windows-server/administration/windows-commands/diskshadow>
 
 #### WMI
 
 Microsoft includes a WMI provider [vsswmi](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi)
 for Volume Shadow Copy features, where the primary class is
 [Win32_ShadowCopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy).
-This makes it easy accessible from PowerShell, as shown in examples below, but it is not as flexible
+This makes it easily accessible from PowerShell, as shown in examples below, but it is not as flexible
 and does not support all the features of VShadow and others.
 
 To list existing snapshots:
@@ -177,13 +223,17 @@ To create new snapshot:
 ```powershell
 $ShadowCopyResult = Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{ Volume = "C:\" } # Trailing path separator is required
 $ShadowCopy = Get-CimInstance -ClassName Win32_ShadowCopy | Where-Object -Property ID -EQ $ShadowCopyResult.ShadowID
-$ShadowDevice = Get-CimInstance -ClassName Win32_ShadowCopy | Where-Object -Property ID -EQ $ShadowCopyResult.ShadowID | Select-Object -ExpandProperty DeviceObject
+$ShadowDevice = $ShadowCopy.DeviceObject
 ```
 
 Note that `$ShadowCopyResult.ReturnValue` is not verified above; integer 0 means success, 1 access denied etc,
-see: https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/create-method-in-class-win32-shadowcopy#return-value.
+see: <https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/create-method-in-class-win32-shadowcopy#return-value>.
 
-Note that this will always create a persistent no-writer shadow copy.
+Note that this will always create a persistent no-writer shadow copy. Persistent means that it is
+not deleted automatically: If the script fails before it gets to remove it, the shadow copy is left
+behind, survives restarts, and uses disk space until you delete it. In contrast,
+[ShadowRun](#shadowrun-at-a-glance) creates shadow copies that Windows deletes automatically when
+ShadowRun exits.
 
 Variable `$ShadowDevice` is now the path as a string similar to `"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy4"`.
 Some applications may support using this directly, but others do not. To make it more globally accessible, create
@@ -192,6 +242,7 @@ a symbolic link for it (trailing path separator required)
 ```powershell
 CMD /C MKLINK /D "C:\ShadowCopy" "${ShadowDevice}\"
 ```
+
 To remove the symbolic link:
 
 ```powershell
@@ -210,16 +261,16 @@ $ShadowCopy | Remove-CimInstance
 
 Contains the original source code of the `Volume Shadow Copy sample client` from Microsoft's
 [Windows classic samples](https://github.com/microsoft/Windows-classic-samples) repository - the
-Windows 8 version: https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy.
+Windows 8 version: <https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy>.
 
 This source requires ATL, a dependency removed from my own utilities based on the same source.
 
-See separate readme (the one from the original repository) in [/vshadow](https://github.com/albertony/vss/tree/master/vshadow).
+See separate readme (the one from the original repository) in [/vshadow](vshadow/).
 
 #### Building
 
-You can build the application using latest version of Visual Studio. You would need the C++ workload, with at least
-MSVC build tools, Windows 10 SDK, as well as ATL. The included project file only include 32-bit (Win32) build configuration,
+You can build the application using the latest version of Visual Studio. You would need the C++ workload, with at least
+MSVC build tools, Windows 10 SDK, as well as ATL. The included project file only includes 32-bit (Win32) build configuration,
 and as you probably are using a 64-bit version of Windows you need to create a 64-bit (x64) build configuration for the
 application to work (the 32-bit build will fail with COM related errors).
 
@@ -229,7 +280,7 @@ My own project for a utility based on the VShadow source code, but focused on a 
 The creation of temporary instant read-only shadow copy and running of a specified utility that
 can work on this, before it is cleaned up.
 
-See separate readme in [/shadowrun](https://github.com/albertony/vss/tree/master/shadowrun).
+See separate readme in [/shadowrun](shadowrun/).
 
 ## Notes
 
@@ -237,33 +288,35 @@ See separate readme in [/shadowrun](https://github.com/albertony/vss/tree/master
 
 Microsofts [Windows classic samples](https://github.com/microsoft/Windows-classic-samples) repository contains
 two slightly different copies of the source code:
-* One at [Samples/Win7Samples/winbase/vss/vshadow](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/Win7Samples/winbase/vss/vshadow)
-* Another at [Samples/VShadowVolumeShadowCopy](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy)
+
+- One at [Samples/Win7Samples/winbase/vss/vshadow](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/Win7Samples/winbase/vss/vshadow)
+- Another at [Samples/VShadowVolumeShadowCopy](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy)
 
 The sources are very similar, but with a few differences:
-* The Win7Samples/winbase/vss/vshadow (I will just be calling it the Win7 version from now on)
+
+- The Win7Samples/winbase/vss/vshadow (I will just be calling it the Win7 version from now on)
 contains project file for Visual Studio 2005, while Samples/VShadowVolumeShadowCopy (which I will call Win8 version from now on)
 contains upgraded project file for Visual Studio 2013.
-* Win7 version defines the preprocessor directive VSS_SERVER in its project file, the Win8 version does not.
-* The COM security initialization call to CoInitializeSecurity in VssClient::Initialize uses some different options:
-   * Win7 version sets dwCapabilities to EOAC_NONE ("No special options"), Win8 to EOAC_DYNAMIC_CLOAKING ("Cloaking").
-   * Win7 version sets dwImpLevel to RPC_C_IMP_LEVEL_IDENTIFY, Win8 to RPC_C_IMP_LEVEL_IMPERSONATE
-* The Win8 version checks that the Windows version is at lest Windows 8 (hence my nickname for it).
-* The Win8 version adds support for UNC paths as arguments.
+- Win7 version defines the preprocessor directive VSS_SERVER in its project file, the Win8 version does not.
+- The COM security initialization call to CoInitializeSecurity in VssClient::Initialize uses some different options:
+  - Win7 version sets dwCapabilities to EOAC_NONE ("No special options"), Win8 to EOAC_DYNAMIC_CLOAKING ("Cloaking").
+  - Win7 version sets dwImpLevel to RPC_C_IMP_LEVEL_IDENTIFY, Win8 to RPC_C_IMP_LEVEL_IMPERSONATE
+- The Win8 version checks that the Windows version is at least Windows 8 (hence my nickname for it).
+- The Win8 version adds support for UNC paths as arguments.
 
 The executable included in Windows 10 SDK, which identifies itself as version 3.0:
-* Does support UNC paths (like the Win8 version)
-  * You can check by executing a command like the following (the file exec.cmd must exist):
+
+- Does support UNC paths (like the Win8 version)
+  - You can check by executing a command like the following (the file exec.cmd must exist):
       `vshadow -nw -script=temp.cmd -exec=exec.cmd C: somethingrandom`
-  * The Win7 version will write "Parameter %s is expected to be a volume!"
-  * The Win8 version will write "Parameter %s is expected to be a volume **or a file share path**!"
-* Is built with VSS_SERVER preprocessor directive (like the Win7 version)
-  * You can see it from the help text printed when executing `vshadow /?`,
+  - The Win7 version will write "Parameter %s is expected to be a volume!"
+  - The Win8 version will write "Parameter %s is expected to be a volume **or a file share path**!"
+- Is built with VSS_SERVER preprocessor directive (like the Win7 version)
+  - You can see it from the help text printed when executing `vshadow /?`,
     a lot of options are only shown when VSS_SERVER is enabled, for example the option `-nw`.
 
-I guess the Windows 10 SDK inluded version is based on the Win8 version (if its even built on the same source, although
-the Windows 10 SDK included exeuctable still calls itself by the same "sample client" name and with a copyright statement
-for with year 2005!) but using a different build configuration from the one published. The project files in both
+I guess the Windows 10 SDK included version is based on the Win8 version (if it's even built on the same source, although
+the Windows 10 SDK included executable still calls itself by the same "sample client" name and with a copyright statement
+with year 2005!) but using a different build configuration from the one published. The project files in both
 repositories are for a quite old version of Visual Studio, and they don't even include 64-bit build configuration
 which is needed for it to run on 64-bit versions of Windows.
-
