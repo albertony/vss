@@ -3,9 +3,9 @@
 // Constants manually updated with new releases
 #define VER_VERSION_MAJOR 0
 #define VER_VERSION_MINOR 5
-#define VER_VERSION_PATCH 4
+#define VER_VERSION_PATCH 5
 #define VER_VERSION_BUILD 0
-#define VER_LEGALCOPYRIGHT_YEARS "2022"
+#define VER_LEGALCOPYRIGHT_YEARS "2026"
 
 // Constants derived from the above
 #define VER_STRINGIZE_ARG(x) #x
