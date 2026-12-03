@@ -17,7 +17,7 @@
 #define VER_FILESUBTYPE                   VFT2_UNKNOWN
 #define VER_FILEDESCRIPTION_STR           "ShadowRun (Volume Shadow Copy Runner)"
 #define VER_INTERNALNAME_STR              "ShadowRun.exe"
-#define VER_LEGALCOPYRIGHT_STR            "Copyright \xA9 " VER_LEGALCOPYRIGHT_YEARS " Albertony"
+#define VER_LEGALCOPYRIGHT_STR            "Copyright \xA9 " VER_LEGALCOPYRIGHT_YEARS " Albertony, portions \xA9 Microsoft Corporation"
 
 // Define the actual version information resource based on macro constants above.
 // Explicitly setting the code page for narrow strings, such as the copyright sign in VER_LEGALCOPYRIGHT_STR.

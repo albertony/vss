@@ -772,3 +772,9 @@ PowerShell does not expand `%...%` references, so there the single percent signs
 
 If you run the batch script as a scheduled task, remember that ShadowRun needs administrator
 privileges, see [requirements](#requirements).
+
+## License
+
+ShadowRun is licensed under the MIT License, see [LICENSE](../LICENSE). It is based on source code
+from Microsoft's VShadow sample, which is Copyright (c) Microsoft Corporation and also licensed under
+the MIT License.

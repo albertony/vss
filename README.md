@@ -129,7 +129,7 @@ and [VShadow Tool Examples](https://learn.microsoft.com/windows/win32/vss/vshado
 
 The source code (C++) is published in [Windows classic samples](https://github.com/microsoft/Windows-classic-samples/tree/master/Samples/VShadowVolumeShadowCopy) repository, with Visual Studio project file ready
 for building (requires ATL, but other than that no external dependencies). License is MIT, with basically the
-only demand that a copyright notice is included in "all copies or substantial portions of the software".
+only demand that the copyright notice and the license text are included in "all copies or substantial portions of the software".
 
 Note: The repository contains two slightly different copies of the source code, see [notes below](#vshadow-source-code)
 
@@ -320,3 +320,13 @@ the Windows 10 SDK included executable still calls itself by the same "sample cl
 with year 2005!) but using a different build configuration from the one published. The project files in both
 repositories are for a quite old version of Visual Studio, and they don't even include 64-bit build configuration
 which is needed for it to run on 64-bit versions of Windows.
+
+## License
+
+This repository is licensed under the MIT License, see [LICENSE](LICENSE).
+
+ShadowRun is based on the VShadow sample from Microsoft's
+[Windows classic samples](https://github.com/microsoft/Windows-classic-samples) repository, which is
+also licensed under the MIT License. The original sample in [/vshadow](vshadow/), and the parts of
+ShadowRun that come from it, are Copyright (c) Microsoft Corporation. The [LICENSE](LICENSE) file
+contains both copyright notices, and must be included with any copy of the source code or the program.
