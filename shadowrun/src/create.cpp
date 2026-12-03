@@ -34,8 +34,9 @@ void VssClient::AddToSnapshotSet(vector<wstring> volumeList)
     for (size_t i = 0; i < volumeList.size(); ++i)
     {
         wstring volume = volumeList[i];
+        wstring volumeDisplayName = GetDisplayNameForVolume(volume);
         ft.WriteInfoLine(L"Adding %s (%s) to the shadow set...",
-            GetDisplayNameForVolume(volume).c_str(),
+            volumeDisplayName.c_str(),
             volume.c_str());
 
         VSS_ID snapshotId;
@@ -43,8 +44,10 @@ void VssClient::AddToSnapshotSet(vector<wstring> volumeList)
 
         wstring snapshotIdString = Guid2WString(snapshotId);
 
-        // Preserve this shadow ID for environment later
-        m_latestSnapshotSet.snapshots.push_back(SnapshotInfo{ snapshotId, snapshotIdString });
+        // Preserve this shadow ID for environment later, and the volume name for output
+        // (the unique volume name if there is no display name, e.g. for file shares)
+        m_latestSnapshotSet.snapshots.push_back(SnapshotInfo{ snapshotId, snapshotIdString,
+            volumeDisplayName.empty() ? volume : volumeDisplayName });
     }
 }
 
@@ -74,6 +77,12 @@ void VssClient::SnapshotSetCreated()
         // Automatically call VssFreeSnapshotProperties on this structure at the end of scope
         CAutoSnapPointer snapAutoCleanup(&Snap);
         m_latestSnapshotSet.snapshots[i].deviceName = Snap.m_pwszSnapshotDeviceObject;
+
+        // Show where the shadow copy is, to make it clear that the volume name shown when
+        // adding the volume to the shadow set is the original volume and not the shadow copy
+        ft.WriteInfoLine(L"Created shadow copy of %s as %s",
+            m_latestSnapshotSet.snapshots[i].volumeDisplayName.c_str(),
+            m_latestSnapshotSet.snapshots[i].deviceName.c_str());
     }
 }
 

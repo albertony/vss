@@ -12,6 +12,7 @@ struct SnapshotInfo
 {
     VSS_ID id = GUID_NULL;
     wstring idString;
+    wstring volumeDisplayName; // The original volume, e.g. C:\, for output
     wstring deviceName;
     wstring mount;
 };

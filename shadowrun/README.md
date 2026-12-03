@@ -392,6 +392,37 @@ File Server VSS Agent Service role service installed. The shadow copy is made av
 temporary share on the file server, and the `SHADOW_DEVICE_n` variable contains its UNC path,
 such as `\\server\share@{GUID}`.
 
+### Accessing the shadow copy
+
+A shadow copy is a separate, read-only volume. Windows identifies it by a device path such as
+`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy5`, which ShadowRun prints when the shadow copy has
+been created:
+
+```text
+Created shadow copy of C:\ as \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy5
+```
+
+With option `-env`, the executed command gets the device path in environment variable
+`SHADOW_DEVICE_1` (`SHADOW_DEVICE_2` for the second volume, and so on), see
+[setting process environment variables](#setting-process-environment-variables). Only some
+programs can use a device path directly, so the easiest is to let ShadowRun mount the shadow copy
+on a drive letter, which is then in `SHADOW_DRIVE_1`, see [automatically mounting](#automatically-mounting).
+Alternatively, you can create a directory symbolic link to the device path, with a trailing
+backslash:
+
+```console
+mklink /d C:\Snapshot \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy5\
+```
+
+Remove the link again (`rmdir C:\Snapshot`) before ShadowRun finishes, since the shadow copy is
+deleted then. To look at the shadow copy yourself, use option `-wait`, and work from a Command
+Prompt started with "Run as administrator", see [improved wait option](#improved-wait-option).
+
+Note that the `\\?\Volume{...}` path that ShadowRun prints in the line "Adding C:\ (...) to the
+shadow set" is the original volume, not the shadow copy: A link to it gives access to the live,
+writable files. Since a shadow copy is read-only, a simple check is to try creating a folder in
+it: If that works, you are not in the shadow copy.
+
 ### Added features
 
 #### Setting process environment variables
