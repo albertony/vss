@@ -1,15 +1,25 @@
-#include <windows.h>
-#include <ntverp.h>
+#include <winres.h>
+
+// Version-specific information
 #include "version.h"
 
-#undef VER_COMPANYNAME_STR
-#define VER_COMPANYNAME_STR        "Albertony"
-#undef VER_PRODUCTNAME_STR
-#define VER_PRODUCTNAME_STR         "ShadowRun"
-#define VER_FILETYPE                VFT_APP
-#define VER_FILESUBTYPE             VFT2_UNKNOWN
-#define VER_FILEDESCRIPTION_STR     "ShadowRun (Volume Shadow Copy Runner)"
-#define VER_INTERNALNAME_STR        "ShadowRun.exe"
-#define VER_LEGALCOPYRIGHT_STR      "Copyright (C) 2022 Albertony. All rights reserved."
+// Static and derived information
+#define VER_COMPANYNAME_STR               "Albertony"
+#define VER_PRODUCTNAME_STR               "ShadowRun"
+#define VER_FILEFLAGSMASK                 VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+#define VER_FILEFLAGS                     VS_FF_DEBUG
+#else
+#define VER_FILEFLAGS                     0
+#endif
+#define VER_FILEOS                        VOS_NT_WINDOWS32
+#define VER_FILETYPE                      VFT_APP
+#define VER_FILESUBTYPE                   VFT2_UNKNOWN
+#define VER_FILEDESCRIPTION_STR           "ShadowRun (Volume Shadow Copy Runner)"
+#define VER_INTERNALNAME_STR              "ShadowRun.exe"
+#define VER_LEGALCOPYRIGHT_STR            "Copyright \xA9 " VER_LEGALCOPYRIGHT_YEARS " Albertony"
 
+// Define the actual version information resource based on macro constants above.
+// Explicitly setting the code page for narrow strings, such as the copyright sign in VER_LEGALCOPYRIGHT_STR.
+#pragma code_page(1252)
 #include "common.ver"

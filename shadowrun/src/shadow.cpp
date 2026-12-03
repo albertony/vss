@@ -68,7 +68,7 @@ void PrintLogo()
     FunctionTracer ft(DBG_INFO);
     ft.WriteInfoLine(
         L"ShadowRun.exe (Volume Shadow Copy Runner) version " VER_PRODUCTVERSION_STR ".\n"
-        L"Copyright (C) 2022 Albertony. All rights reserved.\n"
+        L"Copyright (C) " VER_LEGALCOPYRIGHT_YEARS L" Albertony.\n"
     );
 }
 
